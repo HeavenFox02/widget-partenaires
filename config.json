@@ -1,42 +1,42 @@
 {
- "version": 1797960000000,
+ "version": 1797964279231,
  "settings": {
-  "accent": "#ff5fa2",
-  "bg": "#141018",
-  "bgAlpha": 0.7,
-  "border": false,
-  "card": "none",
-  "duration": 6,
-  "every": 10,
-  "glow": false,
+  "w": 420,
   "h": 200,
-  "label": "",
-  "labelColor": "#ffffff",
-  "labelPos": "top",
-  "labelSize": 16,
-  "loops": 1,
-  "mono": false,
-  "pad": 0,
-  "periodic": false,
-  "progress": false,
-  "radius": 20,
-  "shadow": true,
+  "duration": 6,
   "trans": "flip",
   "transDur": 0.8,
-  "w": 420
+  "progress": false,
+  "periodic": false,
+  "every": 10,
+  "loops": 1,
+  "pad": 0,
+  "card": "none",
+  "bg": "#141018",
+  "bgAlpha": 0.7,
+  "radius": 20,
+  "border": false,
+  "shadow": true,
+  "accent": "#ff5fa2",
+  "glow": false,
+  "mono": false,
+  "label": "",
+  "labelPos": "top",
+  "labelSize": 16,
+  "labelColor": "#ffffff"
  },
  "logos": [
   {
    "name": "Holy",
    "file": "logo-holy.png",
-   "scale": 100,
+   "scale": 40,
    "white": false
   },
   {
    "name": "Typology",
    "file": "logo-typology.png",
-   "scale": 100,
-   "white": false
+   "scale": 125,
+   "white": true
   }
  ],
  "runtime": 2
