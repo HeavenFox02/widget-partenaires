@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin – Widget partenaires</title>
+<meta name="robots" content="noindex">
+<style>@media (prefers-reduced-motion:reduce){body *{transition:none!important}}</style>
+<style>
+  :root{
+    --bg:#0f0d13; --panel:#18151f; --panel2:#211d2a; --line:#2e2939;
+    --txt:#f1edf7; --mute:#a69fb4; --acc:#ff5fa2; --acc2:#9b7bff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+  header{padding:22px 28px 6px}
+  h1{margin:0;font-size:22px;letter-spacing:.01em}
+  h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{margin:4px 0 0;color:var(--mute)}
+  main{display:grid;grid-template-columns:minmax(340px,440px) 1fr;gap:20px;padding:18px 28px 40px;align-items:start}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;margin-bottom:16px}
+  h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute);font-weight:700}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--mute);cursor:pointer;transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--acc);color:var(--txt);background:rgba(255,95,162,.06)}
+  .drop b{color:var(--txt)}
+  .list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .list li{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+  .thumb{width:64px;height:40px;border-radius:6px;object-fit:contain;background:
+     repeating-conic-gradient(#2a2633 0 25%,#1f1c27 0 50%) 0 0/12px 12px}
+  .list .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .list button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:7px;width:28px;height:28px;cursor:pointer;font-size:13px}
+  .list button:hover{color:var(--txt);border-color:var(--mute)}
+  .list button.del:hover{color:#ff6b6b;border-color:#ff6b6b}
+  .warn{color:#ffb84d;font-size:12px;white-space:nowrap}
+  .list button.fix{width:auto;padding:0 8px;color:#ffb84d;border-color:#ffb84d55}
+  .empty{color:var(--mute);font-size:13px;margin-top:10px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0}
+  .row label{color:var(--txt)}
+  .row small{color:var(--mute)}
+  .row input[type=number],.row select,.row input[type=text]{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 8px;font:inherit}
+  .row input[type=number]{width:84px}
+  .row input[type=text]{width:180px}
+  .row select{width:180px}
+  .row input[type=range]{width:150px;accent-color:var(--acc)}
+  .row input[type=color]{width:42px;height:28px;border:1px solid var(--line);border-radius:7px;background:none;padding:0;cursor:pointer}
+  .row input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+  .val{display:inline-block;min-width:44px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+  .sub{border-left:2px solid var(--line);padding-left:12px;margin-left:2px}
+  .hidden{display:none!important}
+  .preview{position:sticky;top:16px}
+  .stage{border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-height:320px;padding:24px;overflow:hidden}
+  .stage.checker{background:repeating-conic-gradient(#2a2633 0 25%,#1f1c27 0 50%) 0 0/20px 20px}
+  .stage.game{background:radial-gradient(circle at 30% 20%,#5b3b7a,transparent 55%),radial-gradient(circle at 80% 80%,#1e6c7a,transparent 50%),linear-gradient(135deg,#1b1424,#0c1a22)}
+  .stage.light{background:linear-gradient(135deg,#dfe7ee,#b9c6d3)}
+  .frame{position:relative}
+  iframe{border:0;display:block;background:transparent;color-scheme:normal}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px}
+  .seg button{background:none;border:0;color:var(--mute);padding:5px 10px;border-radius:7px;cursor:pointer;font:inherit;font-size:13px}
+  .seg button.on{background:var(--line);color:var(--txt)}
+  .size{color:var(--mute);font-size:12px;margin-left:auto}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:11px 16px;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
+  .btn.main{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;width:100%;font-size:15px;padding:14px}
+  .btn.main:disabled{opacity:.4;cursor:not-allowed}
+  .btn.ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .actions{display:flex;flex-direction:column;gap:8px}
+  .help{color:var(--mute);font-size:13px}
+  .help ol{padding-left:18px;margin:8px 0 0}
+  .help li{margin:3px 0}
+  .help code{background:var(--panel2);padding:1px 6px;border-radius:5px;color:var(--txt)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Widget partenaires</span> · admin</h1>
+  <p>Change tes logos et tes options, puis clique sur « Publier les changements » : ton widget OBS se met à jour tout seul.</p>
+</header>
+
+<main>
+  <div>
+    <section>
+      <h2>Logos</h2>
+      <div class="drop" id="drop">
+        <b>Glisse tes PNG ici</b><br>ou clique pour choisir (PNG transparent conseillé)
+        <input type="file" id="file" accept="image/png,image/webp,image/svg+xml,image/jpeg" multiple hidden>
+      </div>
+      <ul class="list" id="list"></ul>
+      <div class="empty" id="empty">Aucun logo pour l'instant.</div>
+      <p class="help hidden" id="opaqueNote" style="margin:10px 0 0">Un logo a gardé son fond plein. Clique sur « Retirer le fond » pour le rendre transparent.</p>
+    </section>
+
+    <section>
+      <h2>Rotation</h2>
+      <div class="row"><label>Temps par logo</label><span><input type="range" id="duration" min="2" max="60" step="1"><span class="val" id="duration_v"></span></span></div>
+      <div class="row"><label>Transition</label>
+        <select id="trans">
+          <option value="fade">Fondu</option>
+          <option value="slide">Glissement horizontal</option>
+          <option value="slideup">Glissement vertical</option>
+          <option value="zoom">Zoom</option>
+          <option value="flip">Flip 3D</option>
+          <option value="blur">Flou</option>
+        </select>
+      </div>
+      <div class="row"><label>Vitesse de transition</label><span><input type="range" id="transDur" min="0.2" max="2" step="0.1"><span class="val" id="transDur_v"></span></span></div>
+      <div class="row"><label>Apparaître de temps en temps<br><small>fait un tour des logos, puis se cache</small></label><input type="checkbox" id="periodic"></div>
+      <div class="sub" id="periodicBox">
+        <div class="row"><label>Réapparaît toutes les</label><span><input type="number" id="every" min="1" max="120" step="1"> <small>min</small></span></div>
+        <div class="row"><label>Nombre de tours à chaque passage</label><input type="number" id="loops" min="1" max="10" step="1"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Style</h2>
+      <div class="row"><label>Taille du widget</label><span><input type="number" id="w" min="80" max="1920" step="10"> × <input type="number" id="h" min="60" max="1080" step="10"></span></div>
+      <div class="row"><label>Marge autour du logo</label><span><input type="range" id="pad" min="0" max="80" step="2"><span class="val" id="pad_v"></span></span></div>
+      <div class="row"><label>Halo lumineux sur le logo</label><input type="checkbox" id="glow"></div>
+      <div class="row sub" id="accentRow"><label>Couleur du halo</label><input type="color" id="accent"></div>
+      <div class="row"><label>Logos en blanc<br><small>uniformise tous les logos</small></label><input type="checkbox" id="mono"></div>
+    </section>
+
+    <section>
+      <h2>Titre (optionnel)</h2>
+      <div class="row"><label>Texte</label><input type="text" id="label" placeholder="ex. Partenaires"></div>
+      <div class="sub" id="labelBox">
+        <div class="row"><label>Position</label>
+          <select id="labelPos"><option value="top">Au-dessus</option><option value="bottom">En dessous</option></select>
+        </div>
+        <div class="row"><label>Taille</label><span><input type="range" id="labelSize" min="10" max="48" step="1"><span class="val" id="labelSize_v"></span></span></div>
+        <div class="row"><label>Couleur</label><input type="color" id="labelColor"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="preview">
+    <section>
+      <h2>Aperçu</h2>
+      <div class="tools">
+        <div class="seg" id="bgSeg">
+          <button data-v="game" class="on">Fond jeu</button>
+          <button data-v="checker">Transparent</button>
+          <button data-v="light">Clair</button>
+        </div>
+        <span class="size" id="sizeInfo"></span>
+      </div>
+      <div class="stage game" id="stage"><div class="frame" id="frame"><iframe id="pv" title="Aperçu du widget"></iframe></div></div>
+      <p class="help" id="pvNote" style="margin:10px 0 0"></p>
+    </section>
+
+    <section>
+      <h2>Publier sur mon lien OBS</h2>
+      <div class="actions">
+        <button class="btn main" id="pub">Publier les changements</button>
+      </div>
+      <p class="help" id="pubState" style="margin:10px 0 0"></p>
+      <div class="help">
+        <p style="margin:12px 0 4px">Lien à mettre dans OBS (source Navigateur, taille indiquée au-dessus de l'aperçu) :</p>
+        <p style="margin:0"><code id="obsUrl"></code> <button class="btn ghost" id="copyUrl" style="padding:6px 10px;font-size:12px">Copier</button></p>
+        <p style="margin:10px 0 0">Après « Publier », le widget dans OBS se met à jour tout seul en 1 à 2 minutes, sans rien toucher.</p>
+      </div>
+    </section>
+
+    <section id="tokBox">
+      <h2>Clé GitHub (une seule fois)</h2>
+      <p class="help" style="margin-top:0">Cette page a besoin d'une clé pour publier sur ton GitHub. Elle reste enregistrée dans ce navigateur uniquement.</p>
+      <div class="row"><label>Clé</label><input type="password" id="tok" placeholder="github_pat_…" autocomplete="off" style="background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 8px;font:inherit;width:220px"></div>
+      <div class="actions"><button class="btn ghost" id="tokSave">Enregistrer la clé</button></div>
+      <p class="help" id="tokState" style="margin:8px 0 0"></p>
+        </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="widget.js"></script>
+<script>
+(function(){
+  var DEFAULTS = {
+    w:420, h:200, duration:8, trans:'fade', transDur:0.8, progress:false,
+    periodic:false, every:10, loops:1,
+    pad:10, card:'none', bg:'#141018', bgAlpha:0.7, radius:20, border:false, shadow:true,
+    accent:'#ff5fa2', glow:false, mono:false,
+    label:'', labelPos:'top', labelSize:16, labelColor:'#ffffff'
+  };
+  var state = { logos:[], s: Object.assign({}, DEFAULTS) };
+  var STORE = 'hf-widget-admin-v1';
+  try { var saved = JSON.parse(localStorage.getItem(STORE) || 'null'); if (saved && saved.s) { state.logos = saved.logos || []; state.s = Object.assign({}, DEFAULTS, saved.s); }
+    state.s.card='none'; state.s.progress=false; } catch(e){}
+
+  var $ = function(id){ return document.getElementById(id); };
+  var FIELDS = Object.keys(DEFAULTS);
+  var UNITS = { duration:' s', transDur:' s', pad:' px', radius:' px', labelSize:' px', bgAlpha:'' };
+
+  function save(){ try { localStorage.setItem(STORE, JSON.stringify(state)); } catch(e){} }
+
+  function toast(t){ var el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(function(){el.classList.remove('show');},2200); }
+
+  /* ---------- Settings binding ---------- */
+  FIELDS.forEach(function(k){
+    var el = $(k); if (!el) return;
+    if (el.type === 'checkbox') el.checked = !!state.s[k]; else el.value = state.s[k];
+    el.addEventListener('input', function(){
+      var v = el.type==='checkbox' ? el.checked : (el.type==='number'||el.type==='range') ? parseFloat(el.value) : el.value;
+      if (el.type==='number' && isNaN(v)) return;
+      state.s[k] = v; sync(); 
+    });
+  });
+  function syncFields(){
+    FIELDS.forEach(function(k){ var el=$(k); if(!el) return; if (el.type==='checkbox') el.checked=!!state.s[k]; else el.value=state.s[k]; });
+  }
+
+  /* ---------- Logos ---------- */
+  function addFiles(files){
+    var arr = Array.prototype.slice.call(files).filter(function(f){ return /^image\//.test(f.type); });
+    if (!arr.length) return;
+    var left = arr.length;
+    arr.forEach(function(f){
+      var r = new FileReader();
+      r.onload = function(){ state.logos.push({ id: Date.now()+Math.random(), name: f.name.replace(/\.[^.]+$/,''), src: r.result }); if(--left===0){ sync(); toast(arr.length>1? arr.length+' logos ajoutés' : 'Logo ajouté'); } };
+      r.readAsDataURL(f);
+    });
+  }
+  var drop=$('drop'), file=$('file');
+  drop.addEventListener('click', function(){ file.click(); });
+  file.addEventListener('change', function(){ addFiles(file.files); file.value=''; });
+  ['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function(e){ addFiles(e.dataTransfer.files); });
+
+  function loadImg(src, cb){ var im=new Image(); im.onload=function(){ cb(im); }; im.src=src; }
+  function corners(d,w,h){ return [0,(w-1),(h-1)*w,(h*w-1)].map(function(i){ i*=4; return [d[i],d[i+1],d[i+2],d[i+3]]; }); }
+  function analyze(l){
+    loadImg(l.src, function(im){
+      var c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight;
+      if(!c.width||!c.height) return; var x=c.getContext('2d'); x.drawImage(im,0,0);
+      var d=x.getImageData(0,0,c.width,c.height).data;
+      l.opaque = corners(d,c.width,c.height).filter(function(p){ return p[3]>240; }).length>=3;
+      l.checked = true;
+      if (l.opaque && !l.keepBg) removeBg(l, true); else sync();
+    });
+  }
+  function removeBg(l, auto){
+    loadImg(l.src, function(im){
+      var w=im.naturalWidth, h=im.naturalHeight, c=document.createElement('canvas'); c.width=w; c.height=h;
+      var x=c.getContext('2d'); x.drawImage(im,0,0); var id=x.getImageData(0,0,w,h), d=id.data;
+      var ref=corners(d,w,h).sort(function(a,b){ return (b[0]+b[1]+b[2])-(a[0]+a[1]+a[2]); })[0];
+      var near=function(i){ var dr=d[i]-ref[0],dg=d[i+1]-ref[1],db=d[i+2]-ref[2]; return dr*dr+dg*dg+db*db; };
+      var seen=new Uint8Array(w*h), st=[];
+      for(var X=0;X<w;X++){ st.push(X, (h-1)*w+X); } for(var Y=0;Y<h;Y++){ st.push(Y*w, Y*w+w-1); }
+      while(st.length){ var p=st.pop(); if(seen[p]) continue; seen[p]=1; var i=p*4; var dist=near(i);
+        if(dist>4800) continue;
+        d[i+3] = dist<1200 ? 0 : Math.round(d[i+3]*Math.min(1,(dist-1200)/3600));
+        var px=p%w, py=(p-px)/w;
+        if(px>0) st.push(p-1); if(px<w-1) st.push(p+1); if(py>0) st.push(p-w); if(py<h-1) st.push(p+w); }
+      x.putImageData(id,0,0); l.orig=l.orig||l.src; l.file=null; l.src=c.toDataURL('image/png'); l.opaque=false; l.keepBg=false; l.checked=true; sync(); toast(auto?'Fond uni retiré automatiquement : '+l.name:'Fond retiré');
+    });
+  }
+  function renderList(){
+    var ul=$('list'); ul.innerHTML='';
+    $('empty').classList.toggle('hidden', state.logos.length>0);
+    state.logos.forEach(function(l, i){
+      var li=document.createElement('li');
+      var img=document.createElement('img'); img.className='thumb'; img.src=l.src; img.alt='';
+      var nm=document.createElement('span'); nm.className='name'; nm.textContent=(i+1)+'. '+l.name;
+      li.appendChild(img); li.appendChild(nm);
+      if (!l.checked) analyze(l);
+      if (l.opaque) {
+        var fx=document.createElement('button'); fx.className='fix'; fx.textContent='Retirer le fond'; fx.title='Ce logo a un fond plein (pas transparent)';
+        fx.onclick=function(){ removeBg(l); }; li.appendChild(fx);
+      }
+      if (l.orig) {
+        var un=document.createElement('button'); un.className='fix'; un.textContent='Fond retiré · annuler'; un.title="Remettre le fichier d'origine";
+        un.onclick=function(){ l.src=l.orig; delete l.orig; l.file=null; l.keepBg=true; l.opaque=true; sync(); }; li.appendChild(un);
+      }
+      [['↑','Monter',-1],['↓','Descendre',1]].forEach(function(b){
+        var bt=document.createElement('button'); bt.textContent=b[0]; bt.title=b[1];
+        bt.disabled = (b[2]<0 && i===0) || (b[2]>0 && i===state.logos.length-1);
+        bt.style.opacity = bt.disabled ? .3 : 1;
+        bt.onclick=function(){ var j=i+b[2]; var t=state.logos[i]; state.logos[i]=state.logos[j]; state.logos[j]=t; sync(); };
+        li.appendChild(bt);
+      });
+      var del=document.createElement('button'); del.className='del'; del.textContent='✕'; del.title='Retirer';
+      del.onclick=function(){ state.logos.splice(i,1); sync(); };
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+  }
+
+
+  /* ---------- Preview ---------- */
+  var pvTimer;
+  function renderPreview(){
+    clearTimeout(pvTimer);
+    pvTimer = setTimeout(function(){
+      var s = state.s, pv = $('pv'), stage = $('stage');
+      var maxW = stage.clientWidth - 48, maxH = 420;
+      var sc = Math.min(1, maxW / s.w, maxH / s.h);
+      pv.style.width = s.w+'px'; pv.style.height = s.h+'px';
+      pv.style.transform = 'scale('+sc+')'; pv.style.transformOrigin = '0 0';
+      $('frame').style.width = (s.w*sc)+'px'; $('frame').style.height = (s.h*sc)+'px';
+      pv.srcdoc = window.buildWidget(state.s, state.logos, { preview:true });
+      $('sizeInfo').textContent = 'Taille OBS : '+s.w+' × '+s.h+' px'+(sc<1?' (aperçu réduit à '+Math.round(sc*100)+' %)':'');
+      var notes = [];
+      if (!state.logos.length) notes.push('Ajoute au moins un logo pour voir le widget.');
+      if (s.periodic) notes.push('Mode « de temps en temps » : dans l\'aperçu le widget tourne en continu ; dans OBS il fera '+s.loops+' tour(s) puis se cachera '+s.every+' min.');
+      $('pvNote').textContent = notes.join(' ');
+    }, 120);
+  }
+  window.addEventListener('resize', renderPreview);
+  Array.prototype.forEach.call(document.querySelectorAll('#bgSeg button'), function(b){
+    b.onclick = function(){ Array.prototype.forEach.call(document.querySelectorAll('#bgSeg button'), function(x){x.classList.remove('on');}); b.classList.add('on'); $('stage').className='stage '+b.dataset.v; };
+  });
+
+  /* ---------- Publication GitHub ---------- */
+  var REPO = 'HeavenFox02/widget-partenaires', TOKKEY = 'hf-widget-gh-token';
+  var OBS_URL = location.origin + location.pathname.replace(/[^\/]*$/, '');
+  $('obsUrl').textContent = OBS_URL;
+  $('copyUrl').onclick = function(){ try { navigator.clipboard.writeText(OBS_URL).then(function(){ toast('Lien copié'); }); } catch(e){} };
+  function token(){ try { return localStorage.getItem(TOKKEY) || ''; } catch(e){ return ''; } }
+  function showTok(){ var t = token(); $('tokState').textContent = t ? '✓ Clé enregistrée.' : 'Aucune clé pour l\'instant.'; $('tokState').style.color = t ? '#7ee2a8' : ''; }
+  $('tokSave').onclick = function(){ var v = $('tok').value.trim(); if (!v) return; try { localStorage.setItem(TOKKEY, v); } catch(e){} $('tok').value=''; showTok(); toast('Clé enregistrée'); };
+  showTok();
+  function gh(path, opts){
+    opts = opts || {};
+    return fetch('https://api.github.com/repos/'+REPO+'/contents/'+path, { method: opts.method || 'GET', cache:'no-store',
+      headers: { 'Authorization':'Bearer '+token(), 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28' },
+      body: opts.body ? JSON.stringify(opts.body) : undefined });
+  }
+  async function shaOf(path){ var r = await gh(path+'?ref=main'); if (r.status===404) return null; if (!r.ok) throw new Error('GitHub '+r.status); return (await r.json()).sha; }
+  async function putFile(path, b64, msg){
+    var sha = await shaOf(path);
+    var r = await gh(path, { method:'PUT', body: Object.assign({ message: msg, content: b64, branch:'main' }, sha ? { sha: sha } : {}) });
+    if (!r.ok) { var t=''; try { t=(await r.json()).message; } catch(e){} throw new Error('GitHub '+r.status+(t?' – '+t:'')); }
+  }
+  async function hashOf(str){ var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return Array.from(new Uint8Array(b)).slice(0,6).map(function(x){ return x.toString(16).padStart(2,'0'); }).join(''); }
+  function extOf(u){ var m=/^data:image\/([a-z+]+)/.exec(u); var t=m?m[1]:'png'; return t==='svg+xml'?'svg':t==='jpeg'?'jpg':t; }
+  function setPub(t, ok){ var el=$('pubState'); el.textContent=t; el.style.color = ok===true ? '#7ee2a8' : ok===false ? '#ffb84d' : ''; }
+  function markDirty(){ state.dirty = true; setPub('Modifications pas encore publiées : clique sur « Publier les changements ».', false); }
+  $('pub').onclick = async function(){
+    if (!token()) { toast('Ajoute d\'abord ta clé GitHub'); $('tokBox').scrollIntoView({behavior:'smooth'}); return; }
+    var btn = $('pub'); btn.disabled = true; setPub('Publication en cours…');
+    try {
+      for (var i=0;i<state.logos.length;i++){ var l = state.logos[i];
+        if (!l.file){ var name = 'logo-' + (await hashOf(l.src)) + '.' + extOf(l.src);
+          if (!(await shaOf(name))) await putFile(name, l.src.split(',')[1], 'Logo : '+l.name);
+          l.file = name; } }
+      var cfg = { version: Date.now(), settings: state.s, logos: state.logos.map(function(l){ return { name:l.name, file:l.file }; }) };
+      var json = JSON.stringify(cfg, null, 1);
+      await putFile('config.json', btoa(unescape(encodeURIComponent(json))), 'Mise à jour du widget');
+      state.dirty = false; state.version = cfg.version; save();
+      setPub('✓ Publié. Ton widget OBS se mettra à jour tout seul d\'ici 1 à 2 minutes.', true);
+    } catch(e){
+      setPub('Échec de la publication : '+e.message+(/401|403/.test(e.message)?' (vérifie ta clé GitHub)':''), false);
+    }
+    btn.disabled = false;
+  };
+  function blobToDataUrl(b){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){res(r.result);}; r.onerror=rej; r.readAsDataURL(b); }); }
+  async function loadPublished(){
+    try {
+      var r = await fetch('config.json?t='+Date.now(), { cache:'no-store' }); if (!r.ok) throw 0;
+      var c = await r.json();
+      if (state.dirty && state.logos.length) { markDirty(); return; }
+      var logos = [];
+      for (var i=0;i<(c.logos||[]).length;i++){ var x=c.logos[i];
+        try { var b = await (await fetch(x.file, {cache:'no-store'})).blob(); logos.push({ id:x.file, name:x.name, file:x.file, src: await blobToDataUrl(b), checked:true }); } catch(e){} }
+      state.logos = logos; state.s = Object.assign({}, DEFAULTS, c.settings || {}, {card:'none', progress:false}); state.version = c.version; state.dirty = false;
+      syncFields(); loading = true; sync(); loading = false;
+      setPub('✓ À jour avec ton lien OBS ('+logos.length+' logo'+(logos.length>1?'s':'')+').', true);
+    } catch(e){ if (state.dirty) markDirty(); }
+  }
+
+  /* ---------- Sync ---------- */
+  function sync(){
+    var s = state.s;
+    Object.keys(UNITS).forEach(function(k){ var v=$(k+'_v'); if (v) v.textContent = (k==='bgAlpha' ? Math.round(s[k]*100)+' %' : s[k]+UNITS[k]); });
+    $('periodicBox').classList.toggle('hidden', !s.periodic);
+    $('opaqueNote').classList.toggle('hidden', !state.logos.some(function(l){ return l.opaque; }));
+    $('accentRow').classList.toggle('hidden', !s.glow);
+    $('labelBox').classList.toggle('hidden', !s.label);
+    $('pub').disabled = !state.logos.length;
+    if (!loading && booted) markDirty();
+    renderList(); renderPreview(); save();
+  }
+  var loading = false, booted = false;
+  sync(); booted = true;
+  loadPublished();
+})();
+</script>
+</body>
+</html>
