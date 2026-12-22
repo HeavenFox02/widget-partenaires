@@ -1,8 +1,43 @@
 {
  "version": 1797960000000,
- "settings": {"accent":"#ff5fa2","bg":"#141018","bgAlpha":0.7,"border":false,"card":"none","duration":6,"every":10,"glow":false,"h":200,"label":"","labelColor":"#ffffff","labelPos":"top","labelSize":16,"loops":1,"mono":false,"pad":0,"periodic":false,"progress":false,"radius":20,"shadow":true,"trans":"flip","transDur":0.8,"w":420},
+ "settings": {
+  "accent": "#ff5fa2",
+  "bg": "#141018",
+  "bgAlpha": 0.7,
+  "border": false,
+  "card": "none",
+  "duration": 6,
+  "every": 10,
+  "glow": false,
+  "h": 200,
+  "label": "",
+  "labelColor": "#ffffff",
+  "labelPos": "top",
+  "labelSize": 16,
+  "loops": 1,
+  "mono": false,
+  "pad": 0,
+  "periodic": false,
+  "progress": false,
+  "radius": 20,
+  "shadow": true,
+  "trans": "flip",
+  "transDur": 0.8,
+  "w": 420
+ },
  "logos": [
-  {"name":"Holy","file":"logo-holy.png"},
-  {"name":"Typology","file":"logo-typology.png"}
- ]
+  {
+   "name": "Holy",
+   "file": "logo-holy.png",
+   "scale": 100,
+   "white": false
+  },
+  {
+   "name": "Typology",
+   "file": "logo-typology.png",
+   "scale": 100,
+   "white": false
+  }
+ ],
+ "runtime": 2
 }

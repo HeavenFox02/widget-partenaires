@@ -12,18 +12,19 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:transpa
 </head>
 <body>
 <iframe id="f" title="Widget partenaires"></iframe>
-<script src="widget.js"></script>
+<script src="widget.js?v=2"></script>
 <script>
 (function(){
   /* Recharge config.json toutes les 30 s : dès que l'admin publie, OBS se met à jour tout seul. */
-  var current = null, frame = document.getElementById('f');
+  var RUNTIME = 2, current = null, frame = document.getElementById('f');
   function load(){
     fetch('config.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function(r){ if (!r.ok) throw 0; return r.json(); })
       .then(function(c){
+        if (c.runtime && c.runtime > RUNTIME && location.search.indexOf('r=' + c.runtime) < 0) { location.replace(location.pathname + '?r=' + c.runtime); return; }
         if (c.version === current) return;
         current = c.version;
-        var logos = (c.logos || []).map(function(l){ return { name: l.name, src: new URL(l.file, location.href).href }; });
+        var logos = (c.logos || []).map(function(l){ return { name: l.name, scale: l.scale, white: l.white, src: new URL(l.file, location.href).href }; });
         frame.srcdoc = window.buildWidget(c.settings, logos, {});
       })
       .catch(function(){});

@@ -25,7 +25,7 @@
   .drop:hover,.drop.over{border-color:var(--acc);color:var(--txt);background:rgba(255,95,162,.06)}
   .drop b{color:var(--txt)}
   .list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-  .list li{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+  .list li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
   .thumb{width:64px;height:40px;border-radius:6px;object-fit:contain;background:
      repeating-conic-gradient(#2a2633 0 25%,#1f1c27 0 50%) 0 0/12px 12px}
   .list .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -34,6 +34,12 @@
   .list button.del:hover{color:#ff6b6b;border-color:#ff6b6b}
   .warn{color:#ffb84d;font-size:12px;white-space:nowrap}
   .list button.fix{width:auto;padding:0 8px;color:#ffb84d;border-color:#ffb84d55}
+  .lctl{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 2px 2px 4px;font-size:13px;color:var(--mute)}
+  .lctl input[type=range]{flex:1;accent-color:var(--acc)}
+  .lctl .v{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+  .lctl label{display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+  .lctl input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px}
+  .lctl button{width:auto!important;padding:0 8px;font-size:12px}
   .empty{color:var(--mute);font-size:13px;margin-top:10px}
   .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0}
   .row label{color:var(--txt)}
@@ -89,7 +95,7 @@
       </div>
       <ul class="list" id="list"></ul>
       <div class="empty" id="empty">Aucun logo pour l'instant.</div>
-      <p class="help hidden" id="opaqueNote" style="margin:10px 0 0">Un logo a gardé son fond plein. Clique sur « Retirer le fond » pour le rendre transparent.</p>
+      <p class="help hidden" id="opaqueNote" style="margin:10px 0 0">Un logo a un fond ou un pavé blanc dans son image. Clique sur « Retirer le fond » à côté pour le rendre transparent.</p>
     </section>
 
     <section>
@@ -174,7 +180,7 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="widget.js"></script>
+<script src="widget.js?v=2"></script>
 <script>
 (function(){
   var DEFAULTS = {
@@ -231,29 +237,51 @@
 
   function loadImg(src, cb){ var im=new Image(); im.onload=function(){ cb(im); }; im.src=src; }
   function corners(d,w,h){ return [0,(w-1),(h-1)*w,(h*w-1)].map(function(i){ i*=4; return [d[i],d[i+1],d[i+2],d[i+3]]; }); }
+  /* Fond : soit l'image est pleine (coins opaques), soit le logo est posé sur un pavé blanc entouré de transparence. */
+  function edgeRef(d,w,h){
+    var cs=corners(d,w,h);
+    if (cs.filter(function(p){ return p[3]>240; }).length>=3) return { ref: cs.sort(function(a,b){ return (b[0]+b[1]+b[2])-(a[0]+a[1]+a[2]); })[0], full:true };
+    var seen=new Uint8Array(w*h), st=[], hist={};
+    for(var X=0;X<w;X++){ st.push(X,(h-1)*w+X); } for(var Y=0;Y<h;Y++){ st.push(Y*w,Y*w+w-1); }
+    while(st.length){ var p=st.pop(); if(seen[p]) continue; seen[p]=1; var i=p*4;
+      if (d[i+3]>=20){ if (d[i+3]>200){ var k=(d[i]>>5)+','+(d[i+1]>>5)+','+(d[i+2]>>5); hist[k]=(hist[k]||0)+1; } continue; }
+      var px=p%w, py=(p-px)/w; if(px>0) st.push(p-1); if(px<w-1) st.push(p+1); if(py>0) st.push(p-w); if(py<h-1) st.push(p+w); }
+    var best=null, n=0; for (var k in hist) if (hist[k]>n){ n=hist[k]; best=k; }
+    if (!best) return null;
+    var q=best.split(',').map(function(v){ return (+v<<5)+16; });
+    return { ref:[q[0],q[1],q[2],255], full:false };
+  }
+  function flood(d,w,h,ref,apply){
+    var near=function(i){ var dr=d[i]-ref[0],dg=d[i+1]-ref[1],db=d[i+2]-ref[2]; return dr*dr+dg*dg+db*db; };
+    var seen=new Uint8Array(w*h), st=[], removed=0;
+    for(var X=0;X<w;X++){ st.push(X,(h-1)*w+X); } for(var Y=0;Y<h;Y++){ st.push(Y*w,Y*w+w-1); }
+    while(st.length){ var p=st.pop(); if(seen[p]) continue; seen[p]=1; var i=p*4;
+      if (d[i+3]>=20){ var dist=near(i); if (dist>4800) continue;
+        if (d[i+3]>200 && dist<1200) removed++;
+        if (apply) d[i+3] = dist<1200 ? 0 : Math.round(d[i+3]*Math.min(1,(dist-1200)/3600)); }
+      var px=p%w, py=(p-px)/w; if(px>0) st.push(p-1); if(px<w-1) st.push(p+1); if(py>0) st.push(p-w); if(py<h-1) st.push(p+w); }
+    return removed;
+  }
   function analyze(l){
     loadImg(l.src, function(im){
       var c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight;
       if(!c.width||!c.height) return; var x=c.getContext('2d'); x.drawImage(im,0,0);
-      var d=x.getImageData(0,0,c.width,c.height).data;
-      l.opaque = corners(d,c.width,c.height).filter(function(p){ return p[3]>240; }).length>=3;
-      l.checked = true;
-      if (l.opaque && !l.keepBg) removeBg(l, true); else sync();
+      var w=c.width, h=c.height, d=x.getImageData(0,0,w,h).data, r=edgeRef(d,w,h);
+      l.checked = true; l.opaque = false;
+      if (r){ var light = r.ref[0]+r.ref[1]+r.ref[2] > 690;
+        if (r.full) l.opaque = true;
+        else if (light && flood(d,w,h,r.ref,false) > w*h*0.03) l.opaque = true; }
+      if (l.opaque && r && r.full && !l.keepBg) removeBg(l, true); else sync();
     });
   }
   function removeBg(l, auto){
     loadImg(l.src, function(im){
       var w=im.naturalWidth, h=im.naturalHeight, c=document.createElement('canvas'); c.width=w; c.height=h;
-      var x=c.getContext('2d'); x.drawImage(im,0,0); var id=x.getImageData(0,0,w,h), d=id.data;
-      var ref=corners(d,w,h).sort(function(a,b){ return (b[0]+b[1]+b[2])-(a[0]+a[1]+a[2]); })[0];
-      var near=function(i){ var dr=d[i]-ref[0],dg=d[i+1]-ref[1],db=d[i+2]-ref[2]; return dr*dr+dg*dg+db*db; };
-      var seen=new Uint8Array(w*h), st=[];
-      for(var X=0;X<w;X++){ st.push(X, (h-1)*w+X); } for(var Y=0;Y<h;Y++){ st.push(Y*w, Y*w+w-1); }
-      while(st.length){ var p=st.pop(); if(seen[p]) continue; seen[p]=1; var i=p*4; var dist=near(i);
-        if(dist>4800) continue;
-        d[i+3] = dist<1200 ? 0 : Math.round(d[i+3]*Math.min(1,(dist-1200)/3600));
-        var px=p%w, py=(p-px)/w;
-        if(px>0) st.push(p-1); if(px<w-1) st.push(p+1); if(py>0) st.push(p-w); if(py<h-1) st.push(p+w); }
+      var x=c.getContext('2d'); x.drawImage(im,0,0); var id=x.getImageData(0,0,w,h), d=id.data, r=edgeRef(d,w,h);
+      if (!r){ toast('Aucun fond à retirer'); return; }
+      if (r.full) flood(d,w,h,r.ref,true);
+      else for (var i=0;i<d.length;i+=4){ var dr=d[i]-r.ref[0],dg=d[i+1]-r.ref[1],db=d[i+2]-r.ref[2], dist=dr*dr+dg*dg+db*db;
+        if (dist<1200 || (d[i+3]<128 && d[i]+d[i+1]+d[i+2]>450)) d[i+3]=0; else if (dist<=4800) d[i+3]=Math.round(d[i+3]*(dist-1200)/3600); }
       x.putImageData(id,0,0); l.orig=l.orig||l.src; l.file=null; l.src=c.toDataURL('image/png'); l.opaque=false; l.keepBg=false; l.checked=true; sync(); toast(auto?'Fond uni retiré automatiquement : '+l.name:'Fond retiré');
     });
   }
@@ -284,13 +312,29 @@
       var del=document.createElement('button'); del.className='del'; del.textContent='✕'; del.title='Retirer';
       del.onclick=function(){ state.logos.splice(i,1); sync(); };
       li.appendChild(del);
+      var ctl=document.createElement('div'); ctl.className='lctl';
+      var lb=document.createElement('span'); lb.textContent='Taille';
+      var rg=document.createElement('input'); rg.type='range'; rg.min=20; rg.max=200; rg.step=5; rg.value=l.scale||100; rg.setAttribute('aria-label','Taille de '+l.name);
+      var v=document.createElement('span'); v.className='v'; v.textContent=(l.scale||100)+' %';
+      rg.oninput=function(){ l.scale=+rg.value; v.textContent=rg.value+' %'; focusLogo(l); soft(); };
+      var rs=document.createElement('button'); rs.textContent='↺'; rs.title='Remettre à 100 %';
+      rs.onclick=function(){ l.scale=100; rg.value=100; v.textContent='100 %'; focusLogo(l); soft(); };
+      var wl=document.createElement('label'); var wc=document.createElement('input'); wc.type='checkbox'; wc.checked=!!l.white;
+      wc.onchange=function(){ l.white=wc.checked; focusLogo(l); soft(); };
+      wl.appendChild(wc); wl.appendChild(document.createTextNode('En blanc'));
+      var vw=document.createElement('button'); vw.textContent='Voir'; vw.title='Afficher ce logo dans l\'aperçu';
+      vw.onclick=function(){ focusLogo(l, 4000); renderPreview(); };
+      [lb,rg,v,rs,wl,vw].forEach(function(e){ ctl.appendChild(e); });
+      li.appendChild(ctl);
       ul.appendChild(li);
     });
   }
 
 
   /* ---------- Preview ---------- */
-  var pvTimer;
+  var pvTimer, focus = null, focusT;
+  function focusLogo(l, ms){ focus = l; clearTimeout(focusT); focusT = setTimeout(function(){ focus = null; renderPreview(); }, ms || 2500); }
+  function soft(){ renderPreview(); save(); markDirty(); }
   function renderPreview(){
     clearTimeout(pvTimer);
     pvTimer = setTimeout(function(){
@@ -300,9 +344,12 @@
       pv.style.width = s.w+'px'; pv.style.height = s.h+'px';
       pv.style.transform = 'scale('+sc+')'; pv.style.transformOrigin = '0 0';
       $('frame').style.width = (s.w*sc)+'px'; $('frame').style.height = (s.h*sc)+'px';
-      pv.srcdoc = window.buildWidget(state.s, state.logos, { preview:true });
+      var shown = (focus && state.logos.indexOf(focus)>=0) ? [focus] : state.logos;
+      pv.srcdoc = window.buildWidget(state.s, shown, { preview:true });
+      $('pvNote').dataset.focus = shown.length===1 && state.logos.length>1 ? '1' : '';
       $('sizeInfo').textContent = 'Taille OBS : '+s.w+' × '+s.h+' px'+(sc<1?' (aperçu réduit à '+Math.round(sc*100)+' %)':'');
       var notes = [];
+      if (focus && state.logos.length>1) notes.push('Aperçu de « '+focus.name+' » seul pendant le réglage.');
       if (!state.logos.length) notes.push('Ajoute au moins un logo pour voir le widget.');
       if (s.periodic) notes.push('Mode « de temps en temps » : dans l\'aperçu le widget tourne en continu ; dans OBS il fera '+s.loops+' tour(s) puis se cachera '+s.every+' min.');
       $('pvNote').textContent = notes.join(' ');
@@ -314,6 +361,7 @@
   });
 
   /* ---------- Publication GitHub ---------- */
+  var RUNTIME = 2;
   var REPO = 'HeavenFox02/widget-partenaires', TOKKEY = 'hf-widget-gh-token';
   var OBS_URL = location.origin + location.pathname.replace(/[^\/]*$/, '');
   $('obsUrl').textContent = OBS_URL;
@@ -346,7 +394,7 @@
         if (!l.file){ var name = 'logo-' + (await hashOf(l.src)) + '.' + extOf(l.src);
           if (!(await shaOf(name))) await putFile(name, l.src.split(',')[1], 'Logo : '+l.name);
           l.file = name; } }
-      var cfg = { version: Date.now(), settings: state.s, logos: state.logos.map(function(l){ return { name:l.name, file:l.file }; }) };
+      var cfg = { version: Date.now(), settings: state.s, logos: state.logos.map(function(l){ return { name:l.name, file:l.file, scale:l.scale||100, white:!!l.white }; }), runtime: RUNTIME };
       var json = JSON.stringify(cfg, null, 1);
       await putFile('config.json', btoa(unescape(encodeURIComponent(json))), 'Mise à jour du widget');
       state.dirty = false; state.version = cfg.version; save();
@@ -364,7 +412,7 @@
       if (state.dirty && state.logos.length) { markDirty(); return; }
       var logos = [];
       for (var i=0;i<(c.logos||[]).length;i++){ var x=c.logos[i];
-        try { var b = await (await fetch(x.file, {cache:'no-store'})).blob(); logos.push({ id:x.file, name:x.name, file:x.file, src: await blobToDataUrl(b), checked:true }); } catch(e){} }
+        try { var b = await (await fetch(x.file, {cache:'no-store'})).blob(); logos.push({ id:x.file, name:x.name, file:x.file, scale:x.scale||100, white:!!x.white, src: await blobToDataUrl(b), checked:true }); } catch(e){} }
       state.logos = logos; state.s = Object.assign({}, DEFAULTS, c.settings || {}, {card:'none', progress:false}); state.version = c.version; state.dirty = false;
       syncFields(); loading = true; sync(); loading = false;
       setPub('✓ À jour avec ton lien OBS ('+logos.length+' logo'+(logos.length>1?'s':'')+').', true);
